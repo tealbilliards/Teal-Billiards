@@ -1,26 +1,42 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  /* ── Brand palette ─────────────────────────── */
+  --color-tb-sidebar:  #063F3B;
+  --color-tb-brand:    #056461;
+  --color-tb-active:   #0B5B55;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* ── Surfaces ──────────────────────────────── */
+  --color-tb-cream:    #F6F1E8;
+  --color-tb-panel:    #FFFCF6;
+  --color-tb-bg:       #F7F5EF;
+
+  /* ── Text ──────────────────────────────────── */
+  --color-tb-ink:      #151817;
+  --color-tb-muted:    #6C746F;
+
+  /* ── Border ────────────────────────────────── */
+  --color-tb-edge:     #E2DDD2;
+
+  /* ── Status ────────────────────────────────── */
+  --color-tb-red:      #C8443C;
+  --color-tb-green:    #1D8A58;
+  --color-tb-amber:    #C9871A;
+  --color-tb-blue:     #2E6F9E;
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background-color: #F7F5EF;
+  color: #151817;
+  font-family: Arial, Helvetica, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Force light-mode always — no OS dark override */
+
+@keyframes tb-slide-in {
+  from { opacity: 0; transform: translateX(1.5rem); }
+  to   { opacity: 1; transform: translateX(0); }
 }

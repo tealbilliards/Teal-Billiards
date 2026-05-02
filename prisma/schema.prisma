@@ -1,0 +1,193 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+enum PoolTableStatus {
+  AVAILABLE
+  RUNNING
+  PAUSED
+  FINISHED
+  MAINTENANCE
+}
+
+enum SessionStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum TabStatus {
+  OPEN
+  HELD
+  PAID
+  CANCELLED
+}
+
+enum ProductCategory {
+  TABLE_TIME
+  DRINKS
+  SNACKS
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+  OTHER
+}
+
+enum ExpenseCategory {
+  SUPPLIES
+  RENT
+  UTILITIES
+  STOCK
+  MAINTENANCE
+  PAYROLL
+  OTHER
+}
+
+enum ExpenseStatus {
+  PAID
+  PENDING
+  CANCELLED
+}
+
+// ─────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  createdSessions  TableSession[] @relation("SessionCreatedBy")
+  createdTabs      Tab[]          @relation("TabCreatedBy")
+  closedTabs       Tab[]          @relation("TabClosedBy")
+  createdPayments  Payment[]      @relation("PaymentCreatedBy")
+  paidExpenses     Expense[]      @relation("ExpensePaidBy")
+}
+
+model PoolTable {
+  id          String          @id @default(cuid())
+  number      Int             @unique
+  name        String
+  status      PoolTableStatus @default(AVAILABLE)
+  hourlyRate  Float
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  sessions TableSession[]
+}
+
+model TableSession {
+  id                 String        @id @default(cuid())
+  poolTableId        String
+  startedAt          DateTime      @default(now())
+  endedAt            DateTime?
+  pausedAt           DateTime?
+  totalPausedSeconds Int           @default(0)
+  status             SessionStatus @default(ACTIVE)
+  hourlyRate         Float
+  customerName       String?
+  notes              String?
+  createdById        String
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  poolTable   PoolTable @relation(fields: [poolTableId], references: [id])
+  createdBy   User      @relation("SessionCreatedBy", fields: [createdById], references: [id])
+  tabs        Tab[]
+}
+
+model Tab {
+  id             String    @id @default(cuid())
+  tableSessionId String?
+  customerName   String
+  status         TabStatus @default(OPEN)
+  subtotal       Float     @default(0)
+  discount       Float     @default(0)
+  tax            Float     @default(0)
+  total          Float     @default(0)
+  createdById    String
+  closedById     String?
+  createdAt      DateTime  @default(now())
+  closedAt       DateTime?
+  updatedAt      DateTime  @updatedAt
+
+  tableSession TableSession? @relation(fields: [tableSessionId], references: [id])
+  createdBy    User          @relation("TabCreatedBy", fields: [createdById], references: [id])
+  closedBy     User?         @relation("TabClosedBy", fields: [closedById], references: [id])
+  items        TabItem[]
+  payments     Payment[]
+}
+
+model Product {
+  id        String          @id @default(cuid())
+  name      String
+  category  ProductCategory
+  price     Float
+  isActive  Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  tabItems TabItem[]
+}
+
+model TabItem {
+  id         String   @id @default(cuid())
+  tabId      String
+  productId  String?
+  name       String
+  quantity   Int
+  unitPrice  Float
+  total      Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  tab     Tab      @relation(fields: [tabId], references: [id])
+  product Product? @relation(fields: [productId], references: [id])
+}
+
+model Payment {
+  id          String        @id @default(cuid())
+  tabId       String
+  amount      Float
+  method      PaymentMethod
+  createdById String
+  createdAt   DateTime      @default(now())
+
+  tab       Tab  @relation(fields: [tabId], references: [id])
+  createdBy User @relation("PaymentCreatedBy", fields: [createdById], references: [id])
+}
+
+model Expense {
+  id            String          @id @default(cuid())
+  date          DateTime
+  category      ExpenseCategory
+  description   String
+  amount        Float
+  paymentMethod PaymentMethod
+  paidById      String
+  status        ExpenseStatus   @default(PAID)
+  notes         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  paidBy User @relation("ExpensePaidBy", fields: [paidById], references: [id])
+}
